@@ -4,18 +4,25 @@
  * 서비스 규칙은 TransactionService·상태 객체에, 데이터 접근은 저장소에 맡긴다.
  */
 import { computed, ref } from 'vue'
-import { toUserMessage } from '@/domain/RuleError'
 import type { Transaction, TransactionStatus } from '@/domain/transaction'
 import { TRANSACTION_STATES } from '@/domain/transactionState'
 import type { TransactionInput } from '@/domain/transactionValidator'
 import { useAuthStore } from '@/stores/auth'
 import { useCategories } from '@/composables/useCategories'
 import { useTransactions } from '@/composables/useTransactions'
+import { useCommandRunner } from '@/composables/useCommandRunner'
 import { createCategoryService } from '@/services/createCategoryService'
 import { createTransactionService } from '@/services/createTransactionService'
 import TransactionSummary from '@/components/transactions/TransactionSummary.vue'
 import TransactionForm from '@/components/transactions/TransactionForm.vue'
 import TransactionItem from '@/components/transactions/TransactionItem.vue'
+import CommandNoticeBar from '@/components/CommandNoticeBar.vue'
+import {
+  CancelTransactionCommand,
+  CreateTransactionCommand,
+  SettleTransactionCommand,
+  UpdateTransactionCommand,
+} from '@/commands/transactionCommands'
 
 const auth = useAuthStore()
 const uid = auth.user!.uid
@@ -33,31 +40,20 @@ const visible = computed(() =>
   statusFilter.value === 'all' ? transactions.value : transactions.value.filter((t) => t.status === statusFilter.value),
 )
 
-const notice = ref('')
-
-/** 작업을 실행하고, 성공하면 안내 문구를 표시하고 null, 실패하면 오류 문구를 돌려준다. */
-async function run(task: () => Promise<void>, success: string, fallback: string): Promise<string | null> {
-  notice.value = ''
-  try {
-    await task()
-    notice.value = success
-    return null
-  } catch (error) {
-    return toUserMessage(error, fallback)
-  }
-}
+// 작업은 커맨드로 만들어 실행기에 넘긴다. 결과 안내·되돌리기는 실행기가 처리한다.
+const runner = useCommandRunner()
+const currentCategories = () => categories.value
+const findTransaction = (id: string) => transactions.value.find((t) => t.id === id)
 
 const create = (input: TransactionInput) =>
-  run(() => service.create(input, categories.value), '거래를 기록했습니다.', '기록하지 못했습니다. 입력값이나 네트워크를 확인해주세요.')
+  runner.run(new CreateTransactionCommand(service, input, currentCategories))
 
 const update = (t: Transaction, input: TransactionInput) =>
-  run(() => service.update(t, input, categories.value), '거래를 수정했습니다.', '수정하지 못했습니다. 다시 시도해주세요.')
+  runner.run(new UpdateTransactionCommand(service, t, input, currentCategories, findTransaction))
 
-const settle = (t: Transaction) =>
-  run(() => service.settle(t), `'${t.memo}' 거래를 정산 완료했습니다.`, '정산 처리하지 못했습니다. 다시 시도해주세요.')
+const settle = (t: Transaction) => runner.run(new SettleTransactionCommand(service, t))
 
-const cancel = (t: Transaction) =>
-  run(() => service.cancel(t), `'${t.memo}' 거래를 취소했습니다.`, '취소하지 못했습니다. 다시 시도해주세요.')
+const cancel = (t: Transaction) => runner.run(new CancelTransactionCommand(service, t))
 </script>
 
 <template>
@@ -73,8 +69,7 @@ const cancel = (t: Transaction) =>
     <template v-else>
       <TransactionSummary :totals="totals" />
       <TransactionForm :categories="categories" :create="create" />
-      <!-- 안내가 나타나고 사라질 때 아래 목록이 밀리지 않도록 자리를 항상 차지한다 -->
-      <p class="success-text notice" role="status">{{ notice }}</p>
+      <CommandNoticeBar :notice="runner.notice.value" :can-undo="runner.canUndo.value" @undo="runner.undo" />
 
       <section class="card">
         <div class="list-header">
@@ -119,11 +114,6 @@ const cancel = (t: Transaction) =>
 
 .page-header p {
   margin: 0;
-}
-
-.notice {
-  min-height: 20px;
-  line-height: 20px;
 }
 
 .list-header {
