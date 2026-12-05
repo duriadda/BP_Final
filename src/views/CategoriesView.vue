@@ -14,7 +14,7 @@ import type { Category } from '@/domain/category'
 import type { BudgetInput, CategoryInput } from '@/domain/categoryValidator'
 import { useAuthStore } from '@/stores/auth'
 import { useCategories } from '@/composables/useCategories'
-import { toCategoryErrorMessage } from '@/services/CategoryService'
+import { toUserMessage } from '@/domain/RuleError'
 import { createCategoryService } from '@/services/createCategoryService'
 import CategoryForm from '@/components/categories/CategoryForm.vue'
 import CategoryGroup from '@/components/categories/CategoryGroup.vue'
@@ -37,7 +37,7 @@ async function run(task: () => Promise<string>, fallback: string): Promise<strin
     notice.value = await task()
     return null
   } catch (error) {
-    return toCategoryErrorMessage(error, fallback)
+    return toUserMessage(error, fallback)
   }
 }
 

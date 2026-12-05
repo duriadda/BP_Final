@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_CATEGORIES } from '@/domain/category'
-import { CategoryRuleError, CategoryService, toCategoryErrorMessage } from '@/services/CategoryService'
+import { RuleError, toUserMessage } from '@/domain/RuleError'
+import { CategoryService } from '@/services/CategoryService'
 import { InMemoryCategoryRepository } from '../fakes/InMemoryCategoryRepository'
 
 let repository: InMemoryCategoryRepository
@@ -17,9 +18,9 @@ describe('CategoryService', () => {
     expect(repository.items).toEqual([{ id: 'c1', name: '행사비', type: 'expense', budget: 10_000, archived: false }])
   })
 
-  it('검증에 실패하면 저장하지 않고 CategoryRuleError 를 던진다', async () => {
+  it('검증에 실패하면 저장하지 않고 RuleError 를 던진다', async () => {
     await expect(service.create({ name: '', type: 'expense', budget: '' }, [])).rejects.toBeInstanceOf(
-      CategoryRuleError,
+      RuleError,
     )
     expect(repository.items).toEqual([])
   })
@@ -53,7 +54,7 @@ describe('CategoryService', () => {
   it('목록이 비어 있을 때만 기본 항목을 만든다', async () => {
     await service.seedDefaults([])
     expect(repository.items).toHaveLength(DEFAULT_CATEGORIES.length)
-    await expect(service.seedDefaults(repository.items)).rejects.toBeInstanceOf(CategoryRuleError)
+    await expect(service.seedDefaults(repository.items)).rejects.toBeInstanceOf(RuleError)
     expect(repository.items).toHaveLength(DEFAULT_CATEGORIES.length)
   })
 
@@ -75,9 +76,9 @@ describe('CategoryService', () => {
   })
 })
 
-describe('toCategoryErrorMessage', () => {
+describe('toUserMessage', () => {
   it('서비스 규칙 위반은 그 문구를, 그 외 오류는 기본 문구를 돌려준다', () => {
-    expect(toCategoryErrorMessage(new CategoryRuleError('규칙 위반'), '기본')).toBe('규칙 위반')
-    expect(toCategoryErrorMessage(new Error('permission-denied'), '기본')).toBe('기본')
+    expect(toUserMessage(new RuleError('규칙 위반'), '기본')).toBe('규칙 위반')
+    expect(toUserMessage(new Error('permission-denied'), '기본')).toBe('기본')
   })
 })
