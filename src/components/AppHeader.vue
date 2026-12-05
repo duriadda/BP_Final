@@ -28,6 +28,7 @@ async function handleLogout() {
       <RouterLink to="/" class="brand">학생회 예산 관리</RouterLink>
       <nav v-if="auth.isLoggedIn" class="nav">
         <RouterLink to="/transactions">거래 내역</RouterLink>
+        <RouterLink to="/report">예산 현황</RouterLink>
         <RouterLink to="/categories">예산 항목</RouterLink>
       </nav>
     </div>
