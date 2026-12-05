@@ -10,6 +10,7 @@ const auth = useAuthStore()
     <p>학생회 예산을 관리합니다. 수입·지출 예산 항목을 정한 뒤 거래를 기록하세요.</p>
     <div class="links">
       <RouterLink to="/transactions" class="btn">거래 내역</RouterLink>
+      <RouterLink to="/report" class="btn btn-secondary">예산 현황</RouterLink>
       <RouterLink to="/categories" class="btn btn-secondary">예산 항목 관리</RouterLink>
     </div>
     <p class="muted">UID: {{ auth.user?.uid }}</p>
