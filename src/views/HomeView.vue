@@ -7,7 +7,8 @@ const auth = useAuthStore()
 <template>
   <section class="card">
     <h1>환영합니다, {{ auth.displayName }}님</h1>
-    <p>로그인한 사용자만 볼 수 있는 화면입니다. 주제가 정해지면 핵심 기능이 이 자리에 들어갑니다.</p>
+    <p>학생회 예산을 관리합니다. 먼저 수입·지출 예산 항목을 정해주세요.</p>
+    <RouterLink to="/categories" class="btn">예산 항목 관리로 이동</RouterLink>
     <p class="muted">UID: {{ auth.user?.uid }}</p>
   </section>
 </template>

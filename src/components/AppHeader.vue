@@ -24,7 +24,12 @@ async function handleLogout() {
 
 <template>
   <header class="app-header">
-    <RouterLink to="/" class="brand">BP Term Project</RouterLink>
+    <div class="nav-area">
+      <RouterLink to="/" class="brand">학생회 예산 관리</RouterLink>
+      <nav v-if="auth.isLoggedIn" class="nav">
+        <RouterLink to="/categories">예산 항목</RouterLink>
+      </nav>
+    </div>
     <div v-if="auth.isLoggedIn" class="user-area">
       <span class="user-name">{{ auth.displayName }}</span>
       <button class="btn btn-secondary" :disabled="loggingOut" @click="handleLogout">
