@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { safeRedirectPath } from '@/router/authGuard'
 import { toAuthErrorMessage } from '@/utils/authErrorMessage'
 
 type Mode = 'login' | 'signup'
@@ -38,13 +39,7 @@ async function handleSubmit() {
     } else {
       await auth.signup(email.value.trim(), password.value, name.value.trim())
     }
-    // 외부 사이트로 이동하지 않도록 앱 내부 경로만 허용한다
-    const redirect = route.query.redirect
-    const target =
-      typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
-        ? redirect
-        : '/'
-    await router.replace(target)
+    await router.replace(safeRedirectPath(route.query.redirect))
   } catch (e) {
     error.value = toAuthErrorMessage(e)
   } finally {

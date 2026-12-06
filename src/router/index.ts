@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { resolveAuthRedirect } from './authGuard'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -54,14 +55,8 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.waitUntilReady()
-
-  if (to.meta.requiresAuth && !auth.isLoggedIn) {
-    // 로그인 후 원래 가려던 화면으로 돌아갈 수 있게 경로를 넘긴다
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (to.meta.guestOnly && auth.isLoggedIn) {
-    return { name: 'home' }
-  }
+  // 판정 규칙은 다른 탭의 로그인 상태 변화를 반영할 때(App.vue)와 같은 함수를 쓴다
+  return resolveAuthRedirect(to, auth.isLoggedIn) ?? true
 })
 
 export default router
